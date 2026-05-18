@@ -1,0 +1,272 @@
+version: 1
+strategy: splice_excision
+owner_note: |
+  统一采用删帧拼接（splice-excision）流程。
+  历史命名中的 drill / zuan 全部规范为 histamine。
+
+naming_corrections:
+  drill: histamine
+  zuan: histamine
+
+splice_defaults:
+  stim_start_s: 45.0
+  smooth_window_frames: 200
+  search_range_s: [2.0, 20.0]
+  max_cut_duration_s: 8.0
+  edge_frames_for_shift: 30
+  apply_per_cell: true
+  renumber_post_frames: true
+  shift_post_intensity: true
+  align_cell_mean_curve_to_minimum: true
+  minimum_alignment_scope: per_cell
+  splice_point_outlier_removal:
+    enabled: true
+    window_frames: 5
+    # 异常定义：拼接点附近相邻差分 > jump_sigma_threshold * 局部差分标准差
+    jump_sigma_threshold: 3.0
+    min_abs_jump: 5.0
+    remove_points_mode: symmetric
+    max_points_remove_each_side: 2
+  record_qc_metrics:
+    save_prepost_min_alignment: true
+    save_splice_outlier_count: true
+  jump_detection_constraints:
+    method: stepfunction_legacy
+    min_frames_per_phase: 20
+  kinetics_metrics:
+    enabled: true
+    compute_radial_velocity: true
+    compute_area_change_rate: true
+    compute_speed_metrics: true
+    formula_lock_to_legacy: true
+    formulas:
+      radial_distance: "r(t)=sqrt((y_s(t)-y_c)^2 + (x_s(t)-x_c)^2)"
+      radial_velocity: "vr(t)=gradient(r, dt)"
+      area_change_rate: "dA/dt=gradient(A_s, dt)"
+      track_speed: "speed_i=||p_i-p_{i-1}||/delta_t"
+    radial_velocity:
+      inward_label: centripetal
+      outward_label: centrifugal
+      units: px_per_s
+    area_change_rate:
+      contraction_label: shrinkage
+      expansion_label: expansion
+      units: px2_per_s
+    smoothing:
+      smooth_centroid_first: true
+      smooth_area_first: true
+      smooth_window_key: SMOOTH_W
+      smooth_vr_after_gradient: true
+      vr_smooth_window_key: VR_SMOOTH
+      smooth_dadt_after_gradient: true
+      dadt_smooth_window_key: DA_SMOOTH
+    outputs:
+      per_track_csv: report/kinetics/per_track_kinetics.csv
+      per_cell_csv: report/kinetics/per_cell_kinetics.csv
+      per_phase_csv: report/kinetics/per_phase_kinetics.csv
+      summary_png: report/kinetics/fig01_kinetics_summary.png
+      vr_heatmaps_dir: report/kinetics/vr_heatmaps
+      dadt_heatmaps_dir: report/kinetics/dadt_heatmaps
+      speed_heatmaps_dir: report/kinetics/speed_heatmaps
+      demo_dir: report/kinetics/demo_figures
+      step_heatmaps_dir: report/step_heatmaps
+      legacy_jump_heatmaps_alias: report/jump_heatmaps
+
+# 说明：
+# - experiment_name: 实验大类
+# - experiment_part: 对应部位/视野（W1/W2/...）
+# - source_dir: 原始分析目录（待做或重做 splice）
+# - output_dir: 该 DSxWy 的 splice 输出目录
+# - notes: 任何特殊说明（如 DS1 的历史方法差异）
+
+datasets:
+  - dataset_id: DS1W1
+    experiment_name: TRPV1_heat
+    experiment_part: W1
+    source_dir: /data3/fa_analysis/DS1_firstHeat_raw10ms_20260319
+    output_dir: /data3/fa_analysis/DS1W1_additive_compare_20260328/s1_splice_excision
+    notes: DS1W1 既有热光学校正版本，也有 splice 版本；本计划固定走 splice-excision。
+    overrides:
+      # 与 DS1 历史脚本对齐（reanalyze_ds1w1_splice_s1.py）
+      drop_threshold_pct: 0.5
+      cell_assignment_method: diagonal_boundary
+      diagonal_boundary:
+        slope: 0.5507
+        intercept: 677.6
+
+  - dataset_id: DS2W1
+    experiment_name: CPZ_50_100nM_heat
+    experiment_part: W1
+    source_dir: /data3/fa_analysis/DS2W1_raw_20260321
+    output_dir: /data3/fa_analysis/step_function_results_all/DS2W1
+
+  - dataset_id: DS2W2
+    experiment_name: CPZ_50_100nM_heat
+    experiment_part: W2
+    source_dir: /data3/fa_analysis/DS2W2_raw_20260321
+    output_dir: /data3/fa_analysis/step_function_results_all/DS2W2
+
+  - dataset_id: DS2W4
+    experiment_name: CPZ_50_100nM_heat
+    experiment_part: W4
+    source_dir: /data3/fa_analysis/DS2W4_raw_20260321
+    output_dir: /data3/fa_analysis/step_function_results_all/DS2W4
+
+  - dataset_id: DS3W1
+    experiment_name: CPZ_150_200nM_heat
+    experiment_part: W1
+    source_dir: /data3/fa_analysis/DS3W1_raw_20260321
+    output_dir: /data3/fa_analysis/step_function_results_all/DS3W1
+
+  - dataset_id: DS3W3
+    experiment_name: CPZ_150_200nM_heat
+    experiment_part: W3
+    source_dir: /data3/fa_analysis/DS3W3_raw_20260321
+    output_dir: /data3/fa_analysis/step_function_results_all/DS3W3
+
+  - dataset_id: DS4W1
+    experiment_name: Capsaicin_30uM
+    experiment_part: W1
+    source_dir: /data3/fa_analysis/DS4W1_raw_20260321
+    output_dir: /data3/fa_analysis/step_function_results_all/DS4W1
+
+  - dataset_id: DS4W2
+    experiment_name: Capsaicin_30uM
+    experiment_part: W2
+    source_dir: /data3/fa_analysis/DS4W2_raw_20260321
+    output_dir: /data3/fa_analysis/step_function_results_all/DS4W2
+
+  - dataset_id: DS4W3
+    experiment_name: Capsaicin_30uM
+    experiment_part: W3
+    source_dir: /data3/fa_analysis/DS4W3_raw_20260321
+    output_dir: /data3/fa_analysis/step_function_results_all/DS4W3
+
+  - dataset_id: DS4W4
+    experiment_name: Capsaicin_30uM
+    experiment_part: W4
+    source_dir: /data3/fa_analysis/DS4W4_raw_20260324
+    output_dir: /data3/fa_analysis/step_function_results_all/DS4W4
+
+  - dataset_id: DS5W1
+    experiment_name: Histamine_18uM
+    experiment_part: W1
+    source_dir: /data3/fa_analysis/DS5W1_raw_20260321
+    output_dir: /data3/fa_analysis/step_function_results_all/DS5W1
+    notes: 历史上曾被误写为 drill/zuan，统一更正为 histamine。
+
+  - dataset_id: DS5W2
+    experiment_name: Histamine_18uM
+    experiment_part: W2
+    source_dir: /data3/fa_analysis/DS5W2_raw_20260321
+    output_dir: /data3/fa_analysis/step_function_results_all/DS5W2
+    notes: 历史上曾被误写为 drill/zuan，统一更正为 histamine。
+
+  - dataset_id: DS5W3
+    experiment_name: Histamine_18uM
+    experiment_part: W3
+    source_dir: /data3/fa_analysis/DS5W3_raw_20260321
+    output_dir: /data3/fa_analysis/step_function_results_all/DS5W3
+    notes: 历史上曾被误写为 drill/zuan，统一更正为 histamine。
+
+  - dataset_id: DS6W1
+    experiment_name: Graded_heat
+    experiment_part: W1
+    source_dir: /data3/fa_analysis/DS6W1_raw_20260321
+    output_dir: /data3/fa_analysis/step_function_results_all/DS6W1
+
+  - dataset_id: DS7W1
+    experiment_name: TRPV1_Capsaicin_60uM
+    experiment_part: onset
+    source_dir: /data3/fa_analysis/DS7_onset_raw10ms_20260319
+    output_dir: /data3/fa_analysis/complete_results/DS7_onset
+    notes: DS7 分为 onset / burst 两段分别处理；这里定义为 DS7W1=onset。
+
+  - dataset_id: DS7W2
+    experiment_name: TRPV1_Capsaicin_60uM
+    experiment_part: burst
+    source_dir: /data3/fa_analysis/DS7_burst_raw10ms_20260319
+    output_dir: /data3/fa_analysis/complete_results/DS7_burst
+    notes: DS7 分为 onset / burst 两段分别处理；这里定义为 DS7W2=burst。
+
+execution:
+  mode: per_dataset
+  splice_policy:
+    heat_only: true
+    rule: "仅 experiment_name 含 heat 的数据集执行 splice；Capsaicin/Histamine 等非热刺激数据集禁止 splice。"
+  acceleration:
+    reuse_existing_segmentation: true
+    parallel_jump_detection: true
+    default_n_workers: 48
+    staged_outputs:
+      numeric_first: true
+      heavy_plots_later: true
+    env_toggles:
+      JUMP_METHOD: stepfunction_legacy
+      STEP_MIN_FRAMES: 20
+      JUMPRATE_BIN_S: 3.0
+      RUN_JUMP_HEATMAPS: 0
+      RUN_UNIFIED_HEATMAPS: 0
+      SKIP_REPORT_PLOTS: 1
+      RUN_KINETICS_HEATMAPS: 1
+      RUN_SPEED_HEATMAPS: 1
+      REPORT_ONLY: 0
+      SPLICE_ONLY: 0
+      POSTPROC_ONLY: 0
+      SAVE_SVG: 0
+    delivery_profile:
+      quick_check:
+        RUN_JUMP_HEATMAPS: 0
+        RUN_UNIFIED_HEATMAPS: 0
+        SKIP_REPORT_PLOTS: 1
+        RUN_KINETICS_HEATMAPS: 0
+        RUN_SPEED_HEATMAPS: 0
+        POSTPROC_ONLY: 1
+        SAVE_SVG: 0
+      full_report:
+        RUN_JUMP_HEATMAPS: 1
+        RUN_UNIFIED_HEATMAPS: 1
+        SKIP_REPORT_PLOTS: 0
+        RUN_KINETICS_HEATMAPS: 1
+        RUN_SPEED_HEATMAPS: 1
+        POSTPROC_ONLY: 0
+        SAVE_SVG: 0
+  run_order:
+    - DS1W1
+    - DS2W1
+    - DS2W2
+    - DS2W4
+    - DS3W1
+    - DS3W3
+    - DS4W1
+    - DS4W2
+    - DS4W3
+    - DS4W4
+    - DS5W1
+    - DS5W2
+    - DS5W3
+    - DS6W1
+    - DS7W1
+    - DS7W2
+  fail_policy: stop_and_fix_per_dataset
+  resume_policy: rerun_from_failed_dataset
+
+splice_scope:
+  apply_splice_dataset_ids:
+    - DS1W1
+    - DS2W1
+    - DS2W2
+    - DS2W4
+    - DS3W1
+    - DS3W3
+    - DS6W1
+  no_splice_dataset_ids:
+    - DS4W1
+    - DS4W2
+    - DS4W3
+    - DS4W4
+    - DS5W1
+    - DS5W2
+    - DS5W3
+    - DS7W1
+    - DS7W2
