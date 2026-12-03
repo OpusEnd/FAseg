@@ -1,0 +1,13 @@
+__pycache__/
+*.py[cod]
+.venv/
+data/
+models/
+outputs/
+results/
+*.h5
+*.keras
+*.npy
+*.tif
+*.tiff
+*.csv
